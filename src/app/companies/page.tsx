@@ -1,308 +1,804 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Navbar from "../components/navbar";
+import Footer from "../components/footer";
+import {
+  Search,
+  Users,
+  CalendarDays,
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  X,
+  Heart,
+  Plus,
+  SlidersHorizontal,
+  Menu,
+  Bell,
+  UserRound,
+  Compass,
+  Sparkles,
+} from "lucide-react";
 
-const companies = [
+type Company = {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+  initialsColor: string;
+  category: string;
+  description: string;
+  followers: number;
+  events: number;
+  upcomingEvent: string;
+  eventId: string;
+  verified?: boolean;
+  featured?: boolean;
+};
+
+type ViewMode = "discover" | "following";
+
+const companies: Company[] = [
   {
+    id: "techpoint-africa",
     name: "TechPoint Africa",
+    initials: "TP",
+    color: "#E8F6E9",
+    initialsColor: "#245D31",
     category: "Technology",
-    description:
-      "Bringing Africa's technology community together through conversations, conferences, and innovation.",
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=85",
-    logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=200&h=200&q=85",
-    events: "12 events",
+    description: "Where Africa's tech community comes together.",
+    followers: 12400,
+    events: 28,
+    upcomingEvent: "The Future of African Tech",
+    eventId: "REPLACE_WITH_TECHPOINT_EVENT_ID",
+    verified: true,
+    featured: true,
   },
   {
+    id: "creative-house",
     name: "Creative House",
-    category: "Creative and Media",
-    description:
-      "Creating spaces where creative professionals connect, collaborate, and share new ideas.",
-    image:
-      "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1000&q=85",
-    logo: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=200&h=200&q=85",
-    events: "8 events",
+    initials: "CH",
+    color: "#F0E8FF",
+    initialsColor: "#653B95",
+    category: "Arts & Culture",
+    description: "For creatives, designers, artists and big ideas.",
+    followers: 8200,
+    events: 16,
+    upcomingEvent: "Creative Connect",
+    eventId: "REPLACE_WITH_CREATIVE_EVENT_ID",
+    verified: true,
+    featured: true,
   },
   {
+    id: "startup-circle",
     name: "Startup Circle",
-    category: "Business and Startups",
-    description:
-      "Connecting ambitious founders, investors, and professionals building the next generation of businesses.",
-    image:
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1000&q=85",
-    logo: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=200&h=200&q=85",
-    events: "16 events",
+    initials: "SC",
+    color: "#E5F0FF",
+    initialsColor: "#1754A5",
+    category: "Business",
+    description: "Meet founders, share ideas and build something great.",
+    followers: 6800,
+    events: 21,
+    upcomingEvent: "Founder Meetup",
+    eventId: "REPLACE_WITH_STARTUP_EVENT_ID",
+    featured: true,
+  },
+  {
+    id: "social-club",
+    name: "The Social Club",
+    initials: "TS",
+    color: "#FFE8F0",
+    initialsColor: "#A23D62",
+    category: "Lifestyle",
+    description: "Good people, new connections and memorable moments.",
+    followers: 5400,
+    events: 19,
+    upcomingEvent: "Sunday Social",
+    eventId: "REPLACE_WITH_SOCIAL_EVENT_ID",
+  },
+  {
+    id: "design-forward",
+    name: "Design Forward",
+    initials: "DF",
+    color: "#FFF2D8",
+    initialsColor: "#8A5B12",
+    category: "Arts & Culture",
+    description: "A home for people who love design and creativity.",
+    followers: 4100,
+    events: 12,
+    upcomingEvent: "Design Thinking Workshop",
+    eventId: "REPLACE_WITH_DESIGN_EVENT_ID",
+    verified: true,
+  },
+  {
+    id: "money-moves",
+    name: "Money Moves",
+    initials: "MM",
+    color: "#DDF8EC",
+    initialsColor: "#176B54",
+    category: "Finance",
+    description: "Learn about money, grow your skills and plan ahead.",
+    followers: 3900,
+    events: 10,
+    upcomingEvent: "Building Financial Freedom",
+    eventId: "REPLACE_WITH_FINANCE_EVENT_ID",
+  },
+  {
+    id: "future-builders",
+    name: "Future Builders",
+    initials: "FB",
+    color: "#E8EBFF",
+    initialsColor: "#3447A1",
+    category: "Technology",
+    description: "For curious minds building the future with technology.",
+    followers: 3600,
+    events: 14,
+    upcomingEvent: "Build for Tomorrow",
+    eventId: "REPLACE_WITH_FUTURE_EVENT_ID",
+  },
+  {
+    id: "culture-room",
+    name: "Culture Room",
+    initials: "CR",
+    color: "#FBE8DC",
+    initialsColor: "#9A4E26",
+    category: "Lifestyle",
+    description: "Celebrating culture, local talent and fresh perspectives.",
+    followers: 2800,
+    events: 8,
+    upcomingEvent: "Culture and Conversation",
+    eventId: "REPLACE_WITH_CULTURE_EVENT_ID",
+  },
+  {
+    id: "business-lab",
+    name: "Business Lab",
+    initials: "BL",
+    color: "#E1F4FA",
+    initialsColor: "#275B72",
+    category: "Business",
+    description: "Real conversations for people growing real businesses.",
+    followers: 2400,
+    events: 9,
+    upcomingEvent: "The Business Playbook",
+    eventId: "REPLACE_WITH_BUSINESS_EVENT_ID",
   },
 ];
 
-const benefits = [
-  {
-    number: "01",
-    title: "Bring people together",
-    description:
-      "Create a place for your audience to meet, exchange ideas, and build meaningful connections.",
-  },
-  {
-    number: "02",
-    title: "Manage every detail",
-    description:
-      "Organize registrations, share event information, and keep your attendees informed.",
-  },
-  {
-    number: "03",
-    title: "Grow your community",
-    description:
-      "Build recognition for your company and give people more reasons to return to your events.",
-  },
+const categories = [
+  "All",
+  "Technology",
+  "Business",
+  "Arts & Culture",
+  "Lifestyle",
+  "Finance",
 ];
+
+function formatFollowers(count: number) {
+  if (count >= 1000) {
+    return `${(count / 1000)
+      .toFixed(count >= 10000 ? 0 : 1)
+      .replace(".0", "")}k`;
+  }
+
+  return count.toLocaleString();
+}
+
+function CompanyAvatar({
+  company,
+  size = "large",
+}: {
+  company: Company;
+  size?: "small" | "large";
+}) {
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center rounded-2xl font-bold tracking-tight ${
+        size === "large" ? "h-14 w-14 text-base" : "h-11 w-11 text-sm"
+      }`}
+      style={{
+        backgroundColor: company.color,
+        color: company.initialsColor,
+      }}
+    >
+      {company.initials}
+    </div>
+  );
+}
+
+function FollowButton({
+  isFollowing,
+  onClick,
+}: {
+  isFollowing: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isFollowing}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-150 active:translate-y-[3px] ${
+        isFollowing
+          ? "border border-gray-200 bg-white text-gray-700 shadow-[0_3px_0_#D1D5DB] hover:bg-gray-50 hover:text-gray-950 active:shadow-none"
+          : "border border-[#43CB21] bg-[#59F033] text-black shadow-[0_4px_0_#35A91A] hover:bg-[#68F747] active:shadow-none"
+      }`}
+    >
+      {isFollowing ? (
+        <>
+          <Check size={14} strokeWidth={2.5} />
+          Following
+        </>
+      ) : (
+        <>
+          <Plus size={14} strokeWidth={2.5} />
+          Follow
+        </>
+      )}
+    </button>
+  );
+}
+
+function PrimaryButton({
+  children,
+  onClick,
+  className = "",
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-xl border border-[#43CB21] bg-[#59F033] px-5 py-3 text-sm font-bold text-black shadow-[0_4px_0_#35A91A] transition-all duration-150 hover:bg-[#68F747] active:translate-y-[3px] active:shadow-none ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function Companies() {
-  return (
-    <>
-      <Navbar />
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [viewMode, setViewMode] = useState<ViewMode>("discover");
+  const [sortBy, setSortBy] = useState("popular");
+  const [following, setFollowing] = useState<string[]>(["techpoint-africa"]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-      <main className="min-h-screen bg-white text-[#111111]">
-        <section className="relative overflow-hidden bg-[#f5f6f2] px-5 pb-16 pt-28 sm:px-8 sm:pb-20 sm:pt-36 lg:px-12">
-          <div className="mx-auto grid max-w-[1280px] items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+  const toggleFollow = (companyId: string) => {
+    setFollowing((current) =>
+      current.includes(companyId)
+        ? current.filter((id) => id !== companyId)
+        : [...current, companyId]
+    );
+  };
+
+  const filteredCompanies = useMemo(() => {
+    let result = [...companies];
+
+    if (viewMode === "following") {
+      result = result.filter((company) => following.includes(company.id));
+    }
+
+    if (activeCategory !== "All") {
+      result = result.filter((company) => company.category === activeCategory);
+    }
+
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase().trim();
+
+      result = result.filter(
+        (company) =>
+          company.name.toLowerCase().includes(query) ||
+          company.description.toLowerCase().includes(query) ||
+          company.category.toLowerCase().includes(query) ||
+          company.upcomingEvent.toLowerCase().includes(query)
+      );
+    }
+
+    if (sortBy === "popular") {
+      result.sort((a, b) => b.followers - a.followers);
+    } else {
+      result.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    return result;
+  }, [searchQuery, activeCategory, viewMode, following, sortBy]);
+
+  const featuredCompanies = companies.filter((company) => company.featured);
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setActiveCategory("All");
+    setViewMode("discover");
+    setSortBy("popular");
+  };
+
+  return (
+    <main className="min-h-screen bg-white text-gray-950">
+      <header className="sticky top-0 z-40 border-b border-gray-100 bg-white">
+        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center gap-5 px-5 sm:px-8 lg:px-10">
+          <Link
+            href="/"
+            aria-label="Summits home"
+            className="flex shrink-0 items-center"
+          >
+            <Image
+              src="/images/logo.png"
+              alt="Summits"
+              width={145}
+              height={44}
+              priority
+              className="h-9 w-auto object-contain"
+              style={{ filter: "brightness(0)" }}
+            />
+          </Link>
+
+          <div className="hidden flex-1 md:block">
+            <div className="relative mx-auto max-w-lg">
+              <Search
+                size={18}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Find your people..."
+                aria-label="Search companies"
+                className="h-11 w-full rounded-2xl border border-gray-200 bg-white pl-11 pr-4 text-sm outline-none transition focus:border-gray-400"
+              />
+            </div>
+          </div>
+
+          <nav className="ml-auto hidden items-center gap-6 md:flex">
+            <Link
+              href="/events"
+              className="text-sm font-medium text-gray-500 transition hover:text-black"
+            >
+              Events
+            </Link>
+
+            <Link
+              href="/companies"
+              className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-bold text-black"
+            >
+              Communities
+            </Link>
+
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl transition hover:bg-gray-100"
+            >
+              <Bell size={19} />
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#59F033]" />
+            </button>
+
+            <Link
+              href="/profile"
+              aria-label="Your profile"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white transition hover:bg-gray-50"
+            >
+              <UserRound size={19} />
+            </Link>
+          </nav>
+
+          <button
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="ml-auto flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 md:hidden"
+          >
+            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="border-t border-gray-100 bg-white px-5 py-4 md:hidden">
+            <div className="relative mb-4">
+              <Search
+                size={17}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search communities..."
+                aria-label="Search communities"
+                className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-3 text-sm outline-none focus:border-gray-400"
+              />
+            </div>
+
+            <nav className="flex flex-col gap-1">
+              <Link
+                href="/events"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                Explore events
+              </Link>
+
+              <Link
+                href="/companies"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl bg-gray-50 px-3 py-3 text-sm font-semibold"
+              >
+                Communities
+              </Link>
+
+              <Link
+                href="/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                My profile
+              </Link>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      <div className="mx-auto max-w-[1440px] bg-white px-5 py-8 sm:px-8 lg:px-10 lg:py-12">
+        <section className="mb-12">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-600">
+            <Compass size={14} />
+            THE SUMMITS COMMUNITY
+          </div>
+
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
-              <h1 className="max-w-3xl text-5xl font-black leading-[0.98] tracking-[-0.065em] sm:text-6xl lg:text-7xl">
-                Great companies
-                <br />
-                create{" "}
-                <span className="relative inline-block">
-                  great moments.
-                  <span className="absolute bottom-0 left-0 -z-0 h-3 w-full bg-[#59F033] sm:h-4" />
+              <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+                Your people are
+                <br className="hidden sm:block" />{" "}
+                <span className="underline decoration-[#59F033] decoration-[6px] underline-offset-4">
+                  out there.
                 </span>
               </h1>
 
-              <p className="mt-7 max-w-xl text-base leading-8 text-neutral-600 sm:text-lg">
-                Your company has a community worth bringing together. Summits
-                gives you a place to create events, connect with your audience,
-                and turn gatherings into experiences people remember.
+              <p className="mt-5 max-w-xl text-base leading-7 text-gray-500 sm:text-lg">
+                Find cool communities, follow your favourites, and never miss
+                what they are up to.
               </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/authenticate/signup"
-                  className="inline-flex min-h-[54px] items-center justify-center rounded-xl bg-[#59F033] px-7 text-sm font-extrabold text-black shadow-[0_4px_0_#35b91a] transition hover:-translate-y-0.5 hover:bg-[#6af449] active:translate-y-[2px] active:shadow-none"
-                >
-                  Create your company
-                </Link>
-
-                <Link
-                  href="/events"
-                  className="inline-flex min-h-[54px] items-center justify-center rounded-xl border border-neutral-200 bg-white px-7 text-sm font-bold text-neutral-900 transition hover:bg-neutral-50"
-                >
-                  Explore events
-                </Link>
-              </div>
-
-              <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 text-sm font-semibold text-neutral-500">
-                <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#59F033]" />
-                  Built for event organizers
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#59F033]" />
-                  Made for your community
-                </span>
-              </div>
             </div>
 
-            <div className="relative mx-auto w-full max-w-[560px]">
-              <div className="relative aspect-[4/4.1] overflow-hidden rounded-[28px] bg-neutral-200 sm:rounded-[36px]">
-                <Image
-                  src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1400&q=85"
-                  alt="Professionals gathering at a company event"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
-                />
+            <div className="flex items-center gap-3 self-start rounded-2xl border border-gray-200 bg-white px-4 py-3 md:self-auto">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFFFEB]">
+                <Users size={19} />
               </div>
-
-              <div className="absolute bottom-5 left-4 right-4 rounded-2xl border border-white/60 bg-white p-4 shadow-xl sm:bottom-7 sm:left-7 sm:right-7 sm:p-5">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#59F033]">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="h-6 w-6 text-black"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M4 20V8l8-4 8 4v12M2 20h20M9 20v-5h6v5M8 10h.01M12 10h.01M16 10h.01"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="font-extrabold tracking-tight">
-                      Your company. Your events.
-                    </p>
-                    <p className="mt-1 text-sm leading-5 text-neutral-500">
-                      One place to bring your community together.
-                    </p>
-                  </div>
-                </div>
+              <div>
+                <p className="text-lg font-extrabold">{companies.length}</p>
+                <p className="text-xs text-gray-500">Communities to explore</p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
-          <div className="mx-auto max-w-[1280px]">
-            <div className="mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <h2 className="text-3xl font-black tracking-[-0.055em] sm:text-4xl">
-                  Companies to discover
-                </h2>
-                <p className="mt-3 max-w-xl text-sm leading-7 text-neutral-500 sm:text-base">
-                  Explore organizations creating opportunities for people to
-                  learn, connect, and do more together.
-                </p>
-              </div>
+        <div className="relative mb-8 md:hidden">
+          <Search
+            size={18}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Find your people..."
+            aria-label="Find communities"
+            className="h-12 w-full rounded-2xl border border-gray-200 bg-white pl-11 pr-4 text-sm outline-none focus:border-gray-400"
+          />
+        </div>
 
-              <Link
-                href="/events"
-                className="inline-flex min-h-11 w-fit items-center justify-center rounded-xl border border-neutral-200 px-5 text-sm font-bold transition hover:bg-neutral-50"
-              >
-                Browse events
-              </Link>
+        <section className="mb-14">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <p className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-500">
+                <Sparkles size={15} />A little inspiration
+              </p>
+
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                Start here
+              </h2>
+
+              <p className="mt-2 text-sm text-gray-500">
+                Communities people are checking out.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {companies.map((company) => (
+            <PrimaryButton onClick={resetFilters}>See all</PrimaryButton>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {featuredCompanies.map((company) => {
+              const isFollowing = following.includes(company.id);
+
+              return (
                 <article
-                  key={company.name}
-                  className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_35px_rgba(0,0,0,0.07)]"
+                  key={company.id}
+                  className="group flex min-w-0 flex-col rounded-[26px] border border-gray-200 bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-gray-300 hover:shadow-[0_8px_0_#E8E8E8] sm:p-6"
                 >
+                  <div className="mb-5 flex items-start justify-between gap-3">
+                    <div className="relative">
+                      <CompanyAvatar company={company} />
+                      {company.verified && (
+                        <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-white text-blue-600">
+                          <BadgeCheck size={16} />
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="rounded-xl border border-gray-100 bg-white px-3 py-2 text-xs font-semibold text-gray-600">
+                      {company.category}
+                    </span>
+                  </div>
+
+                  <div className="mb-2 flex items-center gap-2">
+                    <h3 className="text-lg font-extrabold tracking-tight">
+                      {company.name}
+                    </h3>
+                    {company.verified && (
+                      <BadgeCheck
+                        size={17}
+                        className="shrink-0 text-blue-500"
+                      />
+                    )}
+                  </div>
+
+                  <p className="mb-6 min-h-[48px] text-sm leading-6 text-gray-500">
+                    {company.description}
+                  </p>
+
                   <Link
-                    href="/events"
-                    className="relative block h-[210px] overflow-hidden bg-neutral-100"
+                    href={`/events/${company.eventId}`}
+                    className="mb-5 flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3.5 transition hover:border-gray-200 hover:bg-gray-50"
                   >
-                    <Image
-                      src={company.image}
-                      alt={`${company.name} event`}
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition duration-500 group-hover:scale-[1.04]"
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-800">
+                      <CalendarDays size={18} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="mb-1 text-xs font-medium text-gray-500">
+                        NEXT UP
+                      </p>
+                      <p className="truncate text-sm font-bold text-gray-900">
+                        {company.upcomingEvent}
+                      </p>
+                    </div>
+                    <ArrowUpRight
+                      size={16}
+                      className="shrink-0 text-gray-400"
                     />
                   </Link>
 
-                  <div className="px-5 pb-5">
-                    <div className="relative -mt-8 mb-4 flex items-end justify-between">
-                      <div className="relative h-[66px] w-[66px] overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm">
-                        <Image
-                          src={company.logo}
-                          alt={`${company.name} logo`}
-                          fill
-                          sizes="66px"
-                          className="object-cover"
-                        />
-                      </div>
-
-                      <span className="mb-1 rounded-full bg-[#efffea] px-3 py-1.5 text-xs font-bold text-neutral-800">
-                        {company.category}
-                      </span>
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                    <div>
+                      <p className="text-base font-extrabold">
+                        {formatFollowers(company.followers)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-500">Followers</p>
                     </div>
 
-                    <h3 className="text-xl font-extrabold tracking-tight">
-                      {company.name}
-                    </h3>
-
-                    <p className="mt-2 min-h-[72px] text-sm leading-6 text-neutral-500">
-                      {company.description}
-                    </p>
-
-                    <div className="mt-5 flex items-center justify-between border-t border-neutral-100 pt-4">
-                      <span className="text-sm font-semibold text-neutral-500">
-                        {company.events}
-                      </span>
-                      <Link
-                        href="/events"
-                        className="inline-flex min-h-10 items-center rounded-lg bg-[#59F033] px-4 text-sm font-extrabold text-black transition hover:bg-[#6af449]"
-                      >
-                        View events
-                      </Link>
-                    </div>
+                    <FollowButton
+                      isFollowing={isFollowing}
+                      onClick={() => toggleFollow(company.id)}
+                    />
                   </div>
                 </article>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </section>
 
-        <section className="bg-[#111111] px-5 py-16 text-white sm:px-8 sm:py-20 lg:px-12">
-          <div className="mx-auto max-w-[1280px]">
-            <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-              <div>
-                <h2 className="text-3xl font-black leading-tight tracking-[-0.055em] sm:text-4xl lg:text-5xl">
-                  More than an event.
-                  <br />A community.
-                </h2>
-                <p className="mt-5 max-w-md text-sm leading-7 text-neutral-400 sm:text-base">
-                  Every gathering is an opportunity to build relationships,
-                  share ideas, and give people a reason to connect with your
-                  company.
-                </p>
-
-                <Link
-                  href="/authenticate/signup"
-                  className="mt-8 inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#59F033] px-6 text-sm font-extrabold text-black transition hover:bg-[#6af449]"
-                >
-                  Start hosting events
-                </Link>
-              </div>
-
-              <div className="grid gap-7 sm:grid-cols-3">
-                {benefits.map((benefit) => (
-                  <div
-                    key={benefit.number}
-                    className="border-t border-white/20 pt-5"
-                  >
-                    <p className="text-sm font-black text-[#59F033]">
-                      {benefit.number}
-                    </p>
-                    <h3 className="mt-5 text-lg font-extrabold tracking-tight">
-                      {benefit.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-6 text-neutral-400">
-                      {benefit.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
-          <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-7 rounded-[28px] bg-[#efffea] p-7 sm:p-10 lg:flex-row lg:items-center lg:p-14">
+        <section>
+          <div className="mb-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
-              <h2 className="max-w-2xl text-3xl font-black tracking-[-0.055em] sm:text-4xl">
-                Ready to bring your people together?
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                Find your vibe.
               </h2>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-neutral-600 sm:text-base">
-                Create your company presence on Summits and start building
-                experiences around the people who matter to your business.
+              <p className="mt-2 text-sm text-gray-500">
+                Browse around. Follow whoever feels right.
               </p>
             </div>
 
-            <Link
-              href="/authenticate/signup"
-              className="inline-flex min-h-[54px] shrink-0 items-center justify-center rounded-xl bg-[#59F033] px-7 text-sm font-extrabold text-black shadow-[0_4px_0_#35b91a] transition hover:-translate-y-0.5 hover:bg-[#6af449] active:translate-y-[2px] active:shadow-none"
-            >
-              Get started
-            </Link>
+            <div className="flex w-fit items-center rounded-2xl border border-gray-200 bg-white p-1.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("discover")}
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-150 ${
+                  viewMode === "discover"
+                    ? "bg-[#59F033] text-black shadow-[0_3px_0_#35A91A] active:translate-y-[2px] active:shadow-none"
+                    : "text-gray-500 hover:bg-gray-50 hover:text-black"
+                }`}
+              >
+                Discover
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode("following")}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-150 ${
+                  viewMode === "following"
+                    ? "bg-[#59F033] text-black shadow-[0_3px_0_#35A91A] active:translate-y-[2px] active:shadow-none"
+                    : "text-gray-500 hover:bg-gray-50 hover:text-black"
+                }`}
+              >
+                <Heart size={15} />
+                Following
+                <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-xs">
+                  {following.length}
+                </span>
+              </button>
+            </div>
           </div>
+
+          <div className="mb-7 flex gap-2 overflow-x-auto bg-white pb-2">
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setActiveCategory(category)}
+                className={`shrink-0 rounded-xl border px-4 py-2.5 text-sm font-bold transition-all duration-150 active:translate-y-[2px] ${
+                  activeCategory === category
+                    ? "border-black bg-black text-white shadow-[0_3px_0_#A3A3A3] active:shadow-none"
+                    : "border-gray-200 bg-white text-gray-600 shadow-[0_3px_0_#E5E7EB] hover:border-gray-400 hover:text-black active:shadow-none"
+                }`}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-gray-500">
+              <strong className="text-gray-950">
+                {filteredCompanies.length}
+              </strong>{" "}
+              {filteredCompanies.length === 1 ? "community" : "communities"}
+            </p>
+
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal size={15} className="text-gray-400" />
+              <label htmlFor="company-sort" className="text-sm text-gray-500">
+                Sort
+              </label>
+              <select
+                id="company-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
+                className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-bold outline-none transition focus:border-gray-400"
+              >
+                <option value="popular">Most followed</option>
+                <option value="name">Name A to Z</option>
+              </select>
+            </div>
+          </div>
+
+          {filteredCompanies.length > 0 ? (
+            <div className="grid gap-5 bg-white sm:grid-cols-2 xl:grid-cols-3">
+              {filteredCompanies.map((company) => {
+                const isFollowing = following.includes(company.id);
+
+                return (
+                  <article
+                    key={company.id}
+                    className="group flex min-w-0 flex-col overflow-hidden rounded-[26px] border border-gray-200 bg-white transition duration-200 hover:-translate-y-1 hover:border-gray-300 hover:shadow-[0_8px_0_#E8E8E8]"
+                  >
+                    <div className="p-5 sm:p-6">
+                      <div className="mb-5 flex items-start justify-between gap-3">
+                        <div className="relative">
+                          <CompanyAvatar company={company} />
+                          {company.verified && (
+                            <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-white text-blue-600">
+                              <BadgeCheck size={16} />
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="rounded-xl border border-gray-100 bg-white px-3 py-2 text-xs font-semibold text-gray-600">
+                          {company.category}
+                        </span>
+                      </div>
+
+                      <div className="mb-2 flex items-center gap-2">
+                        <h3 className="text-lg font-extrabold tracking-tight">
+                          {company.name}
+                        </h3>
+                        {company.verified && (
+                          <BadgeCheck
+                            size={17}
+                            className="shrink-0 text-blue-500"
+                          />
+                        )}
+                      </div>
+
+                      <p className="min-h-[48px] text-sm leading-6 text-gray-500">
+                        {company.description}
+                      </p>
+
+                      <Link
+                        href={`/events/${company.eventId}`}
+                        className="mt-5 flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3.5 transition hover:border-gray-200 hover:bg-gray-50"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-800">
+                          <CalendarDays size={18} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="mb-1 text-xs font-bold text-gray-500">
+                            NEXT UP
+                          </p>
+                          <p className="truncate text-sm font-bold text-gray-900">
+                            {company.upcomingEvent}
+                          </p>
+                        </div>
+
+                        <ArrowUpRight
+                          size={17}
+                          className="shrink-0 text-gray-400 transition group-hover:text-gray-900"
+                        />
+                      </Link>
+                    </div>
+
+                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 bg-white px-5 py-4 sm:px-6">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFFFEB]">
+                          <Users size={16} />
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold">
+                            {formatFollowers(company.followers)}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            Followers · {company.events} events
+                          </p>
+                        </div>
+                      </div>
+
+                      <FollowButton
+                        isFollowing={isFollowing}
+                        onClick={() => toggleFollow(company.id)}
+                      />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-dashed border-gray-300 bg-white px-5 py-16 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white">
+                {viewMode === "following" ? (
+                  <Heart size={22} />
+                ) : (
+                  <Search size={22} />
+                )}
+              </div>
+
+              <h3 className="text-lg font-extrabold">
+                {viewMode === "following"
+                  ? "Nobody here just yet."
+                  : "Nothing came up."}
+              </h3>
+
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
+                {viewMode === "following"
+                  ? "Find a community you like and hit Follow. It will show up here."
+                  : "Try another search or pick a different category."}
+              </p>
+
+              <PrimaryButton onClick={resetFilters} className="mt-6">
+                Explore communities
+              </PrimaryButton>
+            </div>
+          )}
         </section>
-      </main>
-    </>
+      </div>
+
+      <Footer />
+    </main>
   );
 }

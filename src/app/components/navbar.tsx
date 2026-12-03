@@ -157,13 +157,6 @@ export default function Navbar() {
               Discover events
             </Link>
 
-            <Link
-              href="/pricing"
-              className={`text-[15px] font-bold transition-colors duration-300 ${navTextColor} ${navHoverColor}`}
-            >
-              Pricing
-            </Link>
-
             <div className="relative" ref={resourcesRef}>
               <button
                 type="button"
@@ -254,13 +247,6 @@ export default function Navbar() {
               className={`shrink-0 text-sm font-bold ${navTextColor} ${navHoverColor}`}
             >
               Discover events
-            </Link>
-
-            <Link
-              href="/pricing"
-              className={`shrink-0 text-sm font-bold ${navTextColor} ${navHoverColor}`}
-            >
-              Pricing
             </Link>
 
             <div className="relative shrink-0">
