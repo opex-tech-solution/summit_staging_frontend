@@ -1,48 +1,46 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import Sidebar from "@/app/components/sidebar";
 import {
   UserRound,
   Mail,
-  Phone,
   MapPin,
   Camera,
   ShieldCheck,
-  Bell,
   LockKeyhole,
   Save,
   ArrowLeft,
   CheckCircle2,
   AlertCircle,
-  CalendarDays,
 } from "lucide-react";
 
 type ProfileForm = {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
-  phone: string;
   location: string;
-  bio: string;
 };
 
 const initialProfile: ProfileForm = {
-  firstName: "",
-  lastName: "",
+  fullName: "",
   email: "",
-  phone: "",
   location: "",
-  bio: "",
 };
+
+const backendUrl = "http://localhost:4053";
 
 export default function Profile() {
   const [profile, setProfile] = useState<ProfileForm>(initialProfile);
   const [avatar, setAvatar] = useState("");
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [eventReminders, setEventReminders] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadingProfile, setLoadingProfile] = useState(true);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error">(
     "success"
@@ -58,6 +56,63 @@ export default function Profile() {
 
     setMessage("");
   }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProfile() {
+      try {
+        const response = await fetch(`${backendUrl}/user/profile/get`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({}),
+        });
+
+        if (response.status === 401) {
+          window.location.href = "/authenticate/signin";
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("We could not load your profile.");
+        }
+
+        const result = await response.json();
+        const data = result.profile ?? result;
+
+        if (cancelled) return;
+
+        setProfile({
+          fullName: data.full_name ?? "",
+          email: data.email ?? data.manual_auth_credentials?.email ?? "",
+          location: data.location ?? "",
+        });
+
+        setAvatar(data.profile_image ?? "");
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Load profile error:", error);
+          setMessageType("error");
+          setMessage(
+            "We could not load your profile. Please refresh and try again."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingProfile(false);
+        }
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -83,7 +138,10 @@ export default function Profile() {
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setAvatar(reader.result);
-        setMessage("");
+        setMessageType("success");
+        setMessage(
+          "Photo preview updated. Saving your profile does not upload the photo to the server."
+        );
       }
     };
 
@@ -103,15 +161,53 @@ export default function Profile() {
     setMessage("");
 
     try {
-      // Dummy implementation. Connect your profile API later.
+      const response = await fetch(`${backendUrl}/user/profile/update`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          full_name: profile.fullName.trim(),
+          email: profile.email.trim().toLowerCase(),
+          location: profile.location.trim(),
+        }),
+      });
+
+      if (response.status === 401) {
+        window.location.href = "/authenticate/signin";
+        return;
+      }
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "We could not save your changes. Please try again."
+        );
+      }
+
+      const data = result.profile;
+
+      if (data) {
+        setProfile({
+          fullName: data.full_name ?? profile.fullName,
+          email:
+            data.email ?? data.manual_auth_credentials?.email ?? profile.email,
+          location: data.location ?? profile.location,
+        });
+      }
 
       setMessageType("success");
-      setMessage(
-        "Your changes are ready. Connect your profile API to save them permanently."
-      );
-    } catch {
+      setMessage("Your profile changes have been saved successfully.");
+    } catch (error) {
+      console.error("Save profile error:", error);
       setMessageType("error");
-      setMessage("We could not save your changes. Please try again.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "We could not save your changes. Please try again."
+      );
     } finally {
       setSaving(false);
     }
@@ -229,41 +325,33 @@ export default function Profile() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
-                  <div className="min-w-0">
-                    <label htmlFor="firstName" className={labelClass}>
-                      First name
+                  <div className="min-w-0 sm:col-span-2">
+                    <label htmlFor="fullName" className={labelClass}>
+                      Full name
                     </label>
 
-                    <input
-                      id="firstName"
-                      value={profile.firstName}
-                      onChange={(event) =>
-                        updateField("firstName", event.target.value)
-                      }
-                      placeholder="Enter your first name"
-                      autoComplete="given-name"
-                      className={inputClass}
-                    />
+                    <div className="relative">
+                      <UserRound
+                        size={17}
+                        className="absolute left-4 top-[26px] text-[#858a82]"
+                      />
+
+                      <input
+                        id="fullName"
+                        name="full_name"
+                        value={profile.fullName}
+                        onChange={(event) =>
+                          updateField("fullName", event.target.value)
+                        }
+                        placeholder="Enter your full name"
+                        autoComplete="name"
+                        required
+                        className={`${inputClass} pl-11`}
+                      />
+                    </div>
                   </div>
 
-                  <div className="min-w-0">
-                    <label htmlFor="lastName" className={labelClass}>
-                      Last name
-                    </label>
-
-                    <input
-                      id="lastName"
-                      value={profile.lastName}
-                      onChange={(event) =>
-                        updateField("lastName", event.target.value)
-                      }
-                      placeholder="Enter your last name"
-                      autoComplete="family-name"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div className="min-w-0">
+                  <div className="min-w-0 sm:col-span-2">
                     <label htmlFor="email" className={labelClass}>
                       Email address
                     </label>
@@ -276,6 +364,7 @@ export default function Profile() {
 
                       <input
                         id="email"
+                        name="email"
                         type="email"
                         value={profile.email}
                         onChange={(event) =>
@@ -283,31 +372,7 @@ export default function Profile() {
                         }
                         placeholder="you@example.com"
                         autoComplete="email"
-                        className={`${inputClass} pl-11`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="min-w-0">
-                    <label htmlFor="phone" className={labelClass}>
-                      Phone number
-                    </label>
-
-                    <div className="relative">
-                      <Phone
-                        size={17}
-                        className="absolute left-4 top-[26px] text-[#858a82]"
-                      />
-
-                      <input
-                        id="phone"
-                        type="tel"
-                        value={profile.phone}
-                        onChange={(event) =>
-                          updateField("phone", event.target.value)
-                        }
-                        placeholder="Enter your phone number"
-                        autoComplete="tel"
+                        required
                         className={`${inputClass} pl-11`}
                       />
                     </div>
@@ -326,6 +391,7 @@ export default function Profile() {
 
                       <input
                         id="location"
+                        name="location"
                         value={profile.location}
                         onChange={(event) =>
                           updateField("location", event.target.value)
@@ -336,109 +402,6 @@ export default function Profile() {
                       />
                     </div>
                   </div>
-
-                  <div className="min-w-0 sm:col-span-2">
-                    <label htmlFor="bio" className={labelClass}>
-                      About you
-                      <span className="ml-2 font-normal text-[#858a82]">
-                        Optional
-                      </span>
-                    </label>
-
-                    <textarea
-                      id="bio"
-                      value={profile.bio}
-                      onChange={(event) =>
-                        updateField("bio", event.target.value)
-                      }
-                      placeholder="Tell people a little about yourself..."
-                      rows={4}
-                      maxLength={300}
-                      className="mt-2 w-full resize-y rounded-xl border border-[#e4e7e0] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#a0a49c] focus:border-[#59F033] focus:ring-2 focus:ring-[#59F033]/10"
-                    />
-
-                    <p className="mt-1 text-right text-xs text-[#858a82]">
-                      {profile.bio.length}/300
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="overflow-hidden rounded-2xl border border-[#e8eae5] bg-white">
-              <div className="border-b border-[#eff0ed] px-5 py-5 sm:px-7">
-                <h2 className="text-lg font-semibold">Notifications</h2>
-
-                <p className="mt-1 text-sm text-[#737970]">
-                  Choose which updates you want to receive.
-                </p>
-              </div>
-
-              <div className="divide-y divide-[#eff0ed] px-5 sm:px-7">
-                <div className="flex items-center justify-between gap-4 py-5">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f3ee]">
-                      <Bell size={18} className="text-[#343b31]" />
-                    </span>
-
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">Email notifications</p>
-
-                      <p className="mt-1 text-xs leading-5 text-[#858a82]">
-                        Receive important updates about your account and events.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={emailNotifications}
-                    aria-label="Email notifications"
-                    onClick={() => setEmailNotifications((current) => !current)}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                      emailNotifications ? "bg-[#59F033]" : "bg-[#d9ddd5]"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition ${
-                        emailNotifications ? "left-[22px]" : "left-0.5"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 py-5">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f3ee]">
-                      <CalendarDays size={18} className="text-[#343b31]" />
-                    </span>
-
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">Event reminders</p>
-
-                      <p className="mt-1 text-xs leading-5 text-[#858a82]">
-                        Get reminders before events you have registered for.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={eventReminders}
-                    aria-label="Event reminders"
-                    onClick={() => setEventReminders((current) => !current)}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                      eventReminders ? "bg-[#59F033]" : "bg-[#d9ddd5]"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition ${
-                        eventReminders ? "left-[22px]" : "left-0.5"
-                      }`}
-                    />
-                  </button>
                 </div>
               </div>
             </section>
@@ -507,11 +470,15 @@ export default function Profile() {
 
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || loadingProfile}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#59F033] px-6 text-sm font-semibold text-[#142510] transition hover:bg-[#49dc27] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Save size={17} />
-                {saving ? "Saving..." : "Save changes"}
+                {loadingProfile
+                  ? "Loading profile..."
+                  : saving
+                  ? "Saving..."
+                  : "Save changes"}
               </button>
             </div>
           </form>

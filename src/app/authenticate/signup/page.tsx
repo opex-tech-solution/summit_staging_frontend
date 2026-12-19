@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Check, UserRound } from "lucide-react";
+import { api } from "@/app/lib/api";
 
 export default function Signup() {
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -14,7 +16,8 @@ export default function Signup() {
   const [error, setError] = useState("");
 
   const handleGoogleSignup = () => {
-    window.location.href = "/api/auth/google";
+    const backendUrl = "http://localhost:4053/auth/google" as string;
+    window.location.href = backendUrl;
   };
 
   const handleSignup = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -26,33 +29,56 @@ export default function Signup() {
       return;
     }
 
+    if (!fullName.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Your password must contain at least 8 characters.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const response = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await api(
+        "development",
+        "auth/manual_authenticate",
+        "POST",
+        {
+          auth_type: "signup",
+          params: {
+            full_name: fullName.trim(),
+            email: email.trim().toLowerCase(),
+            password,
+            country: "",
+          },
         },
-        body: JSON.stringify({
-          email: email.trim(),
-          password,
-          acceptedPrivacy,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(
-          data.message || "Unable to create your account. Please try again."
-        );
-        return;
+        true
+      );
+      if (response.status === 200) {
+        //window.location.href = "/account";
+        console.log(response.status);
       }
 
-      window.location.href = data.redirectUrl || "/dashboard";
-    } catch {
-      setError("Something went wrong. Please try again.");
+      if (response.status === 400) {
+        setError("Invalid signup request. Please check your information.");
+      } else if (response.status === 401) {
+        setError(
+          "Unable to create your account. This email may already be registered, or your details were rejected."
+        );
+      } else if (response.status >= 500) {
+        setError("A server error occurred. Please try again later.");
+      } else {
+        setError("Unable to create your account. Please try again.");
+        console.error("Unexpected signup response:", response);
+      }
+    } catch (err) {
+      console.error("Signup error:", err);
+      setError(
+        "Unable to connect to the server. Please check your connection and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -131,7 +157,7 @@ export default function Signup() {
           </div>
         </section>
 
-        <section className="flex h-full min-h-0 flex-col px-5 py-4 sm:px-8 sm:py-5 lg:px-10 xl:px-16">
+        <section className="flex h-full min-h-0 flex-col overflow-y-auto px-5 py-4 sm:px-8 sm:py-5 lg:px-10 xl:px-16">
           <header className="flex shrink-0 items-center">
             <Link href="/" aria-label="Summits home" className="lg:hidden">
               <Image
@@ -145,7 +171,7 @@ export default function Signup() {
             </Link>
           </header>
 
-          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-2">
+          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-4">
             <div className="mb-4">
               <h2 className="text-3xl font-bold tracking-[-0.045em] sm:text-4xl">
                 Join Summits.
@@ -202,6 +228,35 @@ export default function Signup() {
             </div>
 
             <form onSubmit={handleSignup} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="signup-full-name"
+                  className="mb-1.5 block text-sm font-semibold text-[#222222]"
+                >
+                  Full name
+                </label>
+
+                <div className="flex h-12 items-center gap-3 rounded-xl border border-[#E5E5E5] px-4 transition-colors focus-within:border-[#59F033] focus-within:ring-2 focus-within:ring-[#59F033]/15">
+                  <UserRound
+                    size={18}
+                    strokeWidth={1.8}
+                    className="shrink-0 text-[#999999]"
+                  />
+
+                  <input
+                    id="signup-full-name"
+                    name="full_name"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Enter your full name"
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    required
+                    className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-[#AAAAAA]"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label
                   htmlFor="signup-email"

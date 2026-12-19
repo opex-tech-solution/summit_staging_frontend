@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
@@ -11,40 +11,51 @@ export default function Signin() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const backendUrl = "http://localhost:4053";
 
   const handleGoogleSignIn = () => {
-    window.location.href = "/api/auth/google";
+    window.location.href = `${backendUrl}/auth/google`;
   };
 
-  const handleSignin = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSignin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     setLoading(true);
-
     try {
-      const response = await fetch("/api/auth/signin", {
+      const response = await fetch(`${backendUrl}/auth/manual_authenticate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
-          email: email.trim(),
-          password,
+          auth_provider: "manual_authentication",
+          auth_type: "signin",
+          params: {
+            email: email.trim().toLowerCase(),
+            password,
+          },
         }),
       });
 
-      const data = await response.json();
-
       if (!response.ok) {
-        setError(
-          data.message || "Unable to sign in. Check your details and try again."
-        );
+        if (response.status === 401) {
+          setError("Incorrect email or password. Please try again.");
+        } else if (response.status === 400) {
+          setError("Invalid sign in request. Please check your details.");
+        } else {
+          setError("Unable to sign in. Please try again later.");
+        }
+
         return;
       }
 
-      window.location.href = data.redirectUrl || "/dashboard";
-    } catch {
-      setError("Something went wrong. Please try again.");
+      window.location.href = "/account";
+    } catch (err) {
+      console.error("Sign in error:", err);
+      setError(
+        "Unable to connect to the server. Please check your connection and try again."
+      );
     } finally {
       setLoading(false);
     }
